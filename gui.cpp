@@ -6,6 +6,7 @@
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 #include <random>
+
 namespace PAG {
     gui* gui::instancia = nullptr;
 
@@ -23,14 +24,16 @@ namespace PAG {
         delete instancia;
         instancia = nullptr;
     }
+
     void gui::inicializar(GLFWwindow* window) {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+        io.IniFilename = nullptr;
         ImGui_ImplGlfw_InitForOpenGL(window, true);
         ImGui_ImplOpenGL3_Init("#version 430");
-        fileDialog.SetTitle("Seleccionar modelo 3D"); // Título de la ventanita
+        fileDialog.SetTitle("Seleccionar modelo 3D");
         fileDialog.SetTypeFilters({ ".obj", ".OBJ" });
     }
 
@@ -39,8 +42,18 @@ namespace PAG {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_Once);
-        if (ImGui::Begin("Mensajes")) {
+        const float margen = 10.0f;
+        const float anchoColumna = 310.0f;
+        const float espacioVertical = 6.0f;
+        const ImGuiWindowFlags flagsAuto = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove;
+
+
+        float yIzq = margen;
+
+        ImGui::SetNextWindowPos(ImVec2(margen, yIzq), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(anchoColumna, 200.0f), ImGuiCond_Once);
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Mensajes", nullptr, ImGuiWindowFlags_NoMove)) {
             ImGui::Text("%s", Renderer::getInstancia().getRendererInfo().c_str());
             ImGui::Text("%s", Renderer::getInstancia().getVendorInfo().c_str());
             ImGui::Text("%s", Renderer::getInstancia().getVersionInfo().c_str());
@@ -56,20 +69,13 @@ namespace PAG {
             }
             ImGui::EndChild();
         }
+        yIzq += ImGui::GetWindowSize().y + espacioVertical;
         ImGui::End();
 
-        ImGui::SetNextWindowPos(ImVec2(350, 10), ImGuiCond_Once);
-        if (ImGui::Begin("Fondo")) {
-            static float color[4] = { 0.6f, 0.6f, 0.6f, 0.6f };
-            ImGuiColorEditFlags flags = ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_AlphaBar;
-            if (ImGui::ColorPicker4("Color para el fondo", color, flags)) {
-                Renderer::getInstancia().ClearColor(color[0], color[1], color[2], color[3]);
-            }
-        }
-        ImGui::End();
-
-        ImGui::SetNextWindowPos(ImVec2(10, 200), ImGuiCond_Once);
-        if (ImGui::Begin("Shader Program")) {
+        ImGui::SetNextWindowPos(ImVec2(margen, yIzq), ImGuiCond_Always);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Shader Program", nullptr, flagsAuto)) {
             ImGui::InputText("##", nombreShader, sizeof(nombreShader), ImGuiInputTextFlags_AutoSelectAll);
 
             if (ImGui::Button("Load")) {
@@ -79,16 +85,203 @@ namespace PAG {
                 bool exito = ShaderProgram::getInstancia().creaShaderProgram(nombreStr, error);
 
                 if (exito) {
-                    addMensaje("ÉXITO: Shaders '" + nombreStr + "' compilados y enlazados.");
+                    addMensaje("EXITO: Shaders '" + nombreStr + "' compilados y enlazados.");
                 } else {
                     addMensaje("ERROR: Fallo al cargar '" + nombreStr + "':\n" + error);
                 }
             }
         }
+        yIzq += ImGui::GetWindowSize().y + espacioVertical;
         ImGui::End();
 
-        ImGui::SetNextWindowPos(ImVec2(350, 250), ImGuiCond_Once);
-        if (ImGui::Begin("Camera")) {
+        ImGui::SetNextWindowPos(ImVec2(margen, yIzq), ImGuiCond_Always);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Modelos", nullptr, flagsAuto)) {
+            if (ImGui::Button("Cargar modelo")) {
+                fileDialog.Open();
+            }
+
+            fileDialog.Display();
+
+            if (fileDialog.HasSelected()) {
+                static std::mt19937 gen(std::random_device{}());
+                std::uniform_real_distribution<float> dist(-1.5f, 1.5f);
+
+                std::string ruta = fileDialog.GetSelected().string();
+
+                try {
+                    PAG::Model* nuevoModelo = new PAG::Model(ruta, "modelo");
+                    float posX = dist(gen);
+                    float posZ = dist(gen);
+
+                    nuevoModelo->setPosition(glm::vec3(posX, 0.0f, posZ));
+                    PAG::Renderer::getInstancia().addModelo(nuevoModelo);
+
+                    addMensaje("Modelo cargado desde " + ruta);
+                } catch (const std::exception& e) {
+                    addMensaje("ERROR al cargar modelo: " + std::string(e.what()));
+                }
+
+                fileDialog.ClearSelected();
+            }
+
+            ImGui::Separator();
+
+            ImGui::Text("Modelos:");
+            auto& modelos = PAG::Renderer::getInstancia().getModelos();
+
+            if (modelos.empty()) {
+                ImGui::Text("No hay modelos");
+            } else {
+                for (size_t i = 0; i < modelos.size(); ++i) {
+                    ImGui::PushID(static_cast<int>(i));
+
+                    ImGui::BulletText("Modelo %zu: %s", i, modelos[i]->getName().c_str());
+                    ImGui::SameLine();
+
+                    if (ImGui::Button("Eliminar")) {
+                        PAG::Renderer::getInstancia().removeModelo(i);
+                        ImGui::PopID();
+                        break;
+                    }
+
+                    ImGui::PopID();
+                }
+            }
+        }
+        yIzq += ImGui::GetWindowSize().y + espacioVertical;
+        ImGui::End();
+
+        ImGui::SetNextWindowPos(ImVec2(margen, yIzq), ImGuiCond_Always);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Transformaciones", nullptr, flagsAuto)) {
+            auto& modelos = PAG::Renderer::getInstancia().getModelos();
+
+            if (modelos.empty()) {
+                ImGui::Text("Elige un modelo para modificar");
+            } else {
+                static int modeloSeleccionado = 0;
+
+                if (modeloSeleccionado >= static_cast<int>(modelos.size())) {
+                    modeloSeleccionado = static_cast<int>(modelos.size()) - 1;
+                }
+                std::vector<std::string> nombresModelos;
+                std::vector<const char*> itemsCombo;
+                for (size_t i = 0; i < modelos.size(); ++i) {
+                    nombresModelos.push_back("Modelo " + std::to_string(i) + ": " + modelos[i]->getName());
+                }
+                for (const auto& nombre : nombresModelos) {
+                    itemsCombo.push_back(nombre.c_str());
+                }
+
+                ImGui::Combo("Modelo activo", &modeloSeleccionado, itemsCombo.data(), static_cast<int>(itemsCombo.size()));
+                ImGui::Separator();
+
+                PAG::Model* modeloActivo = modelos[modeloSeleccionado];
+
+                ImGui::Text("Traslacion:");
+                ImGui::DragFloat3("##Pos", &modeloActivo->getPosition().x, 0.05f);
+
+                ImGui::Text("Rotacion:");
+                ImGui::SliderFloat3("##Rot", &modeloActivo->getRotation().x, -180.0f, 180.0f);
+
+                ImGui::Text("Escala:");
+                ImGui::DragFloat3("##Esc", &modeloActivo->getScale().x, 0.01f, 0.01f, 10.0f);
+
+                ImGui::Separator();
+
+                ImGui::Text("Asignar material al modelo:");
+                if (!_listaMateriales.empty()) {
+                    std::vector<std::string> nombresMatAsig;
+                    std::vector<const char*> itemsMatAsig;
+                    for (size_t i = 0; i < _listaMateriales.size(); ++i) {
+                        nombresMatAsig.push_back("Material " + std::to_string(i));
+                    }
+                    for (const auto& nombre : nombresMatAsig) {
+                        itemsMatAsig.push_back(nombre.c_str());
+                    }
+
+                    ImGui::Combo("Elegir", &_matSeleccionadoAsignar, itemsMatAsig.data(), static_cast<int>(itemsMatAsig.size()));
+
+                    if (_matSeleccionadoAsignar >= static_cast<int>(_listaMateriales.size())) _matSeleccionadoAsignar = 0;
+
+                    if (ImGui::Button("Aplicar al Modelo Activo")) {
+                        modeloActivo->setMaterial(_listaMateriales[_matSeleccionadoAsignar]);
+                        addMensaje("Material asignado al modelo.");
+                    }
+                } else {
+                    ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), "Crea un material en el Gestor primero.");
+                }
+            }
+        }
+        yIzq += ImGui::GetWindowSize().y + espacioVertical;
+        ImGui::End();
+
+        ImGui::SetNextWindowPos(ImVec2(margen, yIzq), ImGuiCond_Always);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Gestor de Materiales", nullptr, flagsAuto)) {
+            if (ImGui::Button("Crear Nuevo Material")) {
+                PAG::Material nuevoMat;
+                _listaMateriales.push_back(nuevoMat);
+            }
+
+            if (!_listaMateriales.empty()) {
+                ImGui::Separator();
+
+                std::vector<std::string> nombresMat;
+                std::vector<const char*> itemsMat;
+                for (size_t i = 0; i < _listaMateriales.size(); ++i) {
+                    nombresMat.push_back("Material " + std::to_string(i));
+                }
+                for (const auto& nombre : nombresMat) {
+                    itemsMat.push_back(nombre.c_str());
+                }
+
+                ImGui::Combo("Material a editar", &_matSeleccionadoEditor, itemsMat.data(), static_cast<int>(itemsMat.size()));
+
+                if (_matSeleccionadoEditor >= static_cast<int>(_listaMateriales.size())) _matSeleccionadoEditor = 0;
+
+                PAG::Material& matEditando = _listaMateriales[_matSeleccionadoEditor];
+
+                glm::vec4 ambiente = matEditando.getAmbiente();
+                glm::vec4 difuso = matEditando.getDifuso();
+                glm::vec4 especular = matEditando.getEspecular();
+                float brillo = matEditando.getbrillo();
+
+                if (ImGui::ColorEdit4("Ambiente", &ambiente[0])) matEditando.setAmbiente(ambiente);
+                if (ImGui::ColorEdit4("Difuso", &difuso[0])) matEditando.setDifuso(difuso);
+                if (ImGui::ColorEdit4("Especular", &especular[0])) matEditando.setEspecular(especular);
+                if (ImGui::SliderFloat("Brillo", &brillo, 1.0f, 128.0f)) matEditando.setbrillo(brillo);
+            } else {
+                ImGui::Text("Aun no hay materiales creados.");
+            }
+        }
+        ImGui::End();
+
+        
+        float xDer = ImGui::GetIO().DisplaySize.x - anchoColumna - margen;
+        float yDer = margen;
+
+        ImGui::SetNextWindowPos(ImVec2(xDer, yDer), ImGuiCond_Always);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Fondo", nullptr, flagsAuto)) {
+            static float color[4] = { 0.6f, 0.6f, 0.6f, 1.0f };
+            ImGuiColorEditFlags flags = ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_AlphaBar;
+            if (ImGui::ColorPicker4("Color para el fondo", color, flags)) {
+                Renderer::getInstancia().ClearColor(color[0], color[1], color[2], color[3]);
+            }
+        }
+        yDer += ImGui::GetWindowSize().y + espacioVertical;
+        ImGui::End();
+
+        ImGui::SetNextWindowPos(ImVec2(xDer, yDer), ImGuiCond_Always);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Camera", nullptr, flagsAuto)) {
             ImGui::Checkbox("Activar controles de camara", &camaraActiva);
 
             if (camaraActiva) {
@@ -113,7 +306,7 @@ namespace PAG {
                     ImGui::SameLine();
                     if (ImGui::Button("abajo")) { Camara::getInstancia().aplicarTilt(-0.05f); }
                 } else if (movimientoActual == TipoMovimientoCamara::DOLLY) {
-                    if (ImGui::Button("atrás")) { Camara::getInstancia().aplicarDolly(0.1f, 0.0); }
+                    if (ImGui::Button("atras")) { Camara::getInstancia().aplicarDolly(0.1f, 0.0); }
                     if (ImGui::Button("izq")) { Camara::getInstancia().aplicarDolly(0.0f, 0.1f); }
                     ImGui::SameLine();
                     if (ImGui::Button("derecha")) { Camara::getInstancia().aplicarDolly(0.0f, -0.1f); }
@@ -133,187 +326,25 @@ namespace PAG {
                 }
             }
         }
-        ImGui::End();
-        //ventana para buscar modelos obj
-        ImGui::SetNextWindowPos(ImVec2(10, 400), ImGuiCond_Once);
-        if (ImGui::Begin("modelos")) {
-
-            if (ImGui::Button("cargar modelo")) {
-                fileDialog.Open();
-            }
-
-            fileDialog.Display();
-
-            if (fileDialog.HasSelected()) {
-                static std::mt19937 gen(std::random_device{}());
-                std::uniform_real_distribution<float> dist(-1.5f, 1.5f);
-
-                std::string ruta = fileDialog.GetSelected().string();
-
-                try {
-                    PAG::Model* nuevoModelo = new PAG::Model(ruta, "modelo");
-                    float posX = dist(gen);
-                    float posZ = dist(gen);
-
-                    nuevoModelo->setPosition(glm::vec3(posX, 0.0f, posZ));
-                    PAG::Renderer::getInstancia().addModelo(nuevoModelo);
-
-                    addMensaje(" Modelo cargado desde " + ruta);
-                } catch (const std::exception& e) {
-                    addMensaje("ERROR al cargar modelo: " + std::string(e.what()));
-                }
-
-
-                fileDialog.ClearSelected();
-            }
-
-            ImGui::Separator();
-
-            ImGui::Text("Modelos:");
-            auto& modelos = PAG::Renderer::getInstancia().getModelos();
-
-            if (modelos.empty()) {
-                ImGui::Text("no hay modelos");
-            } else {
-                for (size_t i = 0; i < modelos.size(); ++i) {
-
-                        ImGui::PushID(static_cast<int>(i));
-
-                        ImGui::BulletText("Modelo %zu: %s", i, modelos[i]->getName().c_str());
-                        ImGui::SameLine();
-
-                        if (ImGui::Button("Eliminar")) {
-                            PAG::Renderer::getInstancia().removeModelo(i);
-                            ImGui::PopID();
-                            break;
-                        }
-
-                        ImGui::PopID();
-
-                }
-            }
-        }
+        yDer += ImGui::GetWindowSize().y + espacioVertical;
         ImGui::End();
 
-ImGui::SetNextWindowPos(ImVec2(10, 600), ImGuiCond_Once);
-        if (ImGui::Begin("Gestor de Materiales")) {
-            if (ImGui::Button("Crear Nuevo Material")) {
-                PAG::Material nuevoMat;
-                _listaMateriales.push_back(nuevoMat);
-            }
-
-            if (!_listaMateriales.empty()) {
-                ImGui::Separator();
-
-                std::vector<std::string> nombresMat;
-                std::vector<const char*> itemsMat;
-                for (size_t i = 0; i < _listaMateriales.size(); ++i) {
-                    nombresMat.push_back("Material " + std::to_string(i));
-                }
-                for (const auto& nombre : nombresMat) {
-                    itemsMat.push_back(nombre.c_str());
-                }
-
-                ImGui::Combo("Material a editar", &_matSeleccionadoEditor, itemsMat.data(), static_cast<int>(itemsMat.size()));
-
-                if (_matSeleccionadoEditor >= _listaMateriales.size()) _matSeleccionadoEditor = 0;
-
-                PAG::Material& matEditando = _listaMateriales[_matSeleccionadoEditor];
-
-                glm::vec4 ambiente = matEditando.getAmbiente();
-                glm::vec4 difuso = matEditando.getDifuso();
-                glm::vec4 especular = matEditando.getEspecular();
-                float brillo = matEditando.getbrillo();
-
-                if (ImGui::ColorEdit4("Ambiente", &ambiente[0])) matEditando.setAmbiente(ambiente);
-                if (ImGui::ColorEdit4("Difuso", &difuso[0])) matEditando.setDifuso(difuso);
-                if (ImGui::ColorEdit4("Especular", &especular[0])) matEditando.setEspecular(especular);
-                if (ImGui::SliderFloat("Brillo", &brillo, 1.0f, 128.0f)) matEditando.setbrillo(brillo);
-            } else {
-                ImGui::Text("Aun no hay materiales creados.");
-            }
-        }
-        ImGui::End();
-
-        ImGui::SetNextWindowPos(ImVec2(350, 400), ImGuiCond_Once);
-        if (ImGui::Begin("Transformaciones")) {
-            auto& modelos = PAG::Renderer::getInstancia().getModelos();
-
-            if (modelos.empty()) {
-                ImGui::Text("elige un modelo para modificar");
-            } else {
-                static int modeloSeleccionado = 0;
-
-                if (modeloSeleccionado >= static_cast<int>(modelos.size())) {
-                    modeloSeleccionado = static_cast<int>(modelos.size()) - 1;
-                }
-                std::vector<std::string> nombresModelos;
-                std::vector<const char*> itemsCombo;
-                for (size_t i = 0; i < modelos.size(); ++i) {
-                    nombresModelos.push_back("Modelo " + std::to_string(i) + ": " + modelos[i]->getName());
-                }
-                for (const auto& nombre : nombresModelos) {
-                    itemsCombo.push_back(nombre.c_str());
-                }
-
-                ImGui::Combo("Modelo activo", &modeloSeleccionado, itemsCombo.data(), static_cast<int>(itemsCombo.size()));
-                ImGui::Separator();
-
-                PAG::Model* modeloActivo = modelos[modeloSeleccionado];
-
-                //trasladar
-                ImGui::Text("Traslacion:");
-                ImGui::DragFloat3("##Pos", &modeloActivo->getPosition().x, 0.05f);
-
-                //rotar
-                ImGui::Text("Rotacion:");
-                ImGui::SliderFloat3("##Rot", &modeloActivo->getRotation().x, -180.0f, 180.0f);
-
-                //escalado
-                ImGui::Text("Escala:");
-                ImGui::DragFloat3("##Esc", &modeloActivo->getScale().x, 0.01f, 0.01f, 10.0f);
-
-                ImGui::Separator();
-
-                ImGui::Text("Asignar material al modelo:");
-                if (!_listaMateriales.empty()) {
-                    std::vector<std::string> nombresMatAsig;
-                    std::vector<const char*> itemsMatAsig;
-                    for (size_t i = 0; i < _listaMateriales.size(); ++i) {
-                        nombresMatAsig.push_back("Material " + std::to_string(i));
-                    }
-                    for (const auto& nombre : nombresMatAsig) {
-                        itemsMatAsig.push_back(nombre.c_str());
-                    }
-
-                    ImGui::Combo("Elegir", &_matSeleccionadoAsignar, itemsMatAsig.data(), static_cast<int>(itemsMatAsig.size()));
-
-                    if (_matSeleccionadoAsignar >= _listaMateriales.size()) _matSeleccionadoAsignar = 0;
-
-                    if (ImGui::Button("Aplicar al Modelo Activo")) {
-                        modeloActivo->setMaterial(_listaMateriales[_matSeleccionadoAsignar]);
-                        addMensaje("Material asignado al modelo.");
-                    }
-                } else {
-                    ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), "Crea un material en el Gestor primero.");
-                }
-
-                ImGui::Separator();
-            }
-        }
-        ImGui::End();
-        //ventana para modo alambre
-        ImGui::SetNextWindowPos(ImVec2(10, 800), ImGuiCond_Once);
-        if (ImGui::Begin("Visualizacion")) {
+        ImGui::SetNextWindowPos(ImVec2(xDer, yDer), ImGuiCond_Always);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Visualizacion", nullptr, flagsAuto)) {
             bool modoAlambre = PAG::Renderer::getInstancia().isModoAlambre();
             if (ImGui::Checkbox("Modo Alambre", &modoAlambre)) {
                 PAG::Renderer::getInstancia().setModoAlambre(modoAlambre);
             }
         }
+        yDer += ImGui::GetWindowSize().y + espacioVertical;
         ImGui::End();
-        //ventana luces
-        ImGui::SetNextWindowPos(ImVec2(700, 10), ImGuiCond_Once);
-        if (ImGui::Begin("Luces")) {
+
+        ImGui::SetNextWindowPos(ImVec2(xDer, yDer), ImGuiCond_Always);
+        ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+        if (ImGui::Begin("Luces", nullptr, flagsAuto)) {
             if (ImGui::Button("Crear Nueva Luz")) {
                 PAG::Renderer::getInstancia().addLuz(PAG::Luz());
             }
@@ -386,7 +417,7 @@ ImGui::SetNextWindowPos(ImVec2(10, 600), ImGuiCond_Once);
                         float gamma = luzActiva.getGamma();
                         float s = luzActiva.getS();
                         if (ImGui::SliderFloat("Gamma", &gamma, 0.0f, 90.0f)) luzActiva.setGamma(gamma);
-                        if (ImGui::SliderFloat("Suavizado", &s, 1.0f, 128.0f)) luzActiva.setS(s);
+                        if (ImGui::SliderFloat("Suavizado (s)", &s, 1.0f, 128.0f)) luzActiva.setS(s);
                     }
                 }
             }
@@ -397,8 +428,6 @@ ImGui::SetNextWindowPos(ImVec2(10, 600), ImGuiCond_Once);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     }
 
-
-
     void gui::finalizar() {
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplGlfw_Shutdown();
@@ -408,9 +437,11 @@ ImGui::SetNextWindowPos(ImVec2(10, 600), ImGuiCond_Once);
     bool gui::capturaRaton() {
         return ImGui::GetIO().WantCaptureMouse;
     }
+
     bool gui::capturaTeclado() {
         return ImGui::GetIO().WantCaptureKeyboard;
     }
+
     void gui::addMensaje(const std::string& texto) {
         mensajes.push_back(texto);
     }
