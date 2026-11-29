@@ -19,6 +19,10 @@ namespace PAG {
         return *instancia;
     }
 
+    void gui::destruirInstancia() {
+        delete instancia;
+        instancia = nullptr;
+    }
     void gui::inicializar(GLFWwindow* window) {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
@@ -304,6 +308,87 @@ ImGui::SetNextWindowPos(ImVec2(10, 600), ImGuiCond_Once);
             bool modoAlambre = PAG::Renderer::getInstancia().isModoAlambre();
             if (ImGui::Checkbox("Modo Alambre", &modoAlambre)) {
                 PAG::Renderer::getInstancia().setModoAlambre(modoAlambre);
+            }
+        }
+        ImGui::End();
+        //ventana luces
+        ImGui::SetNextWindowPos(ImVec2(700, 10), ImGuiCond_Once);
+        if (ImGui::Begin("Luces")) {
+            if (ImGui::Button("Crear Nueva Luz")) {
+                PAG::Renderer::getInstancia().addLuz(PAG::Luz());
+            }
+
+            auto& luces = PAG::Renderer::getInstancia().getLuces();
+
+            if (luces.empty()) {
+                ImGui::Text("No hay luces creadas.");
+            } else {
+                ImGui::Separator();
+
+                static int luzSeleccionada = 0;
+                if (luzSeleccionada >= static_cast<int>(luces.size())) {
+                    luzSeleccionada = static_cast<int>(luces.size()) - 1;
+                }
+
+                std::vector<std::string> nombresLuces;
+                std::vector<const char*> itemsLuces;
+                for (size_t i = 0; i < luces.size(); ++i) {
+                    nombresLuces.push_back("Luz " + std::to_string(i));
+                }
+                for (const auto& nombre : nombresLuces) {
+                    itemsLuces.push_back(nombre.c_str());
+                }
+
+                ImGui::Combo("Luz activa", &luzSeleccionada, itemsLuces.data(), static_cast<int>(itemsLuces.size()));
+
+                if (ImGui::Button("Eliminar Luz")) {
+                    PAG::Renderer::getInstancia().removeLuz(luzSeleccionada);
+                    if (luzSeleccionada > 0) luzSeleccionada--;
+                } else {
+                    ImGui::Separator();
+
+                    PAG::Luz& luzActiva = luces[luzSeleccionada];
+
+                    bool activa = luzActiva.isActiva();
+                    if (ImGui::Checkbox("Encendida", &activa)) {
+                        luzActiva.setActiva(activa);
+                    }
+
+                    const char* tipos[] = { "Ambiente", "Puntual", "Direccional", "Foco" };
+                    int tipoActual = static_cast<int>(luzActiva.getTipo());
+                    if (ImGui::Combo("Tipo", &tipoActual, tipos, IM_ARRAYSIZE(tipos))) {
+                        luzActiva.setTipo(static_cast<PAG::TipoLuz>(tipoActual));
+                    }
+
+                    PAG::TipoLuz tipo = luzActiva.getTipo();
+
+                    if (tipo == PAG::TipoLuz::AMBIENTE) {
+                        glm::vec3 Ia = luzActiva.getIa();
+                        if (ImGui::ColorEdit3("Ia", &Ia[0])) luzActiva.setIa(Ia);
+                    } else {
+                        glm::vec3 Id = luzActiva.getId();
+                        glm::vec3 Is = luzActiva.getIs();
+                        if (ImGui::ColorEdit3("Id", &Id[0])) luzActiva.setId(Id);
+                        if (ImGui::ColorEdit3("Is", &Is[0])) luzActiva.setIs(Is);
+                    }
+
+                    if (tipo == PAG::TipoLuz::PUNTUAL || tipo == PAG::TipoLuz::FOCO) {
+                        glm::vec3 pos = luzActiva.getPosicion();
+                        if (ImGui::DragFloat3("Posicion", &pos[0], 0.1f)) luzActiva.setPosicion(pos);
+                    }
+
+                    if (tipo == PAG::TipoLuz::DIRECCIONAL || tipo == PAG::TipoLuz::FOCO) {
+                        glm::vec3 dir = luzActiva.getDireccion();
+                        if (ImGui::DragFloat3("Direccion", &dir[0], 0.05f)) luzActiva.setDireccion(dir);
+                    }
+
+                    if (tipo == PAG::TipoLuz::FOCO) {
+                        float gamma = luzActiva.getGamma();
+                        float s = luzActiva.getS();
+                        if (ImGui::SliderFloat("Gamma", &gamma, 0.0f, 90.0f)) luzActiva.setGamma(gamma);
+                        if (ImGui::SliderFloat("Suavizado", &s, 1.0f, 128.0f)) luzActiva.setS(s);
+                    }
+                }
             }
         }
         ImGui::End();

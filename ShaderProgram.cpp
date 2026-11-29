@@ -1,11 +1,12 @@
+
 #include <glad/glad.h>
 #include "ShaderProgram.h"
-#include <GL/gl.h>
 #include <fstream>
 #include <sstream>
 
 namespace PAG {
     ShaderProgram* ShaderProgram::instancia = nullptr;
+
     ShaderProgram::ShaderProgram() = default;
 
     ShaderProgram& ShaderProgram::getInstancia() {
@@ -15,19 +16,31 @@ namespace PAG {
         return *instancia;
     }
 
-    ShaderProgram::~ShaderProgram() {
+    void ShaderProgram::destruirInstancia() {
+        delete instancia;
+        instancia = nullptr;
+    }
+
+    void ShaderProgram::liberarRecursos() {
         if (idVS != 0) {
             glDeleteShader(idVS);
+            idVS = 0;
         }
         if (idFS != 0) {
             glDeleteShader(idFS);
+            idFS = 0;
         }
         if (idSP != 0) {
             glDeleteProgram(idSP);
+            idSP = 0;
         }
     }
 
-    bool ShaderProgram::creaShaderProgram(std::string prefijo, std::string &error) {
+    ShaderProgram::~ShaderProgram() {
+        liberarRecursos();
+    }
+
+    bool ShaderProgram::creaShaderProgram(std::string prefijo, std::string& error) {
         std::string VS = prefijo + "-vs.glsl";
         std::string FS = prefijo + "-fs.glsl";
         error = "";
@@ -35,14 +48,16 @@ namespace PAG {
         std::string miVertexShader = leeArchivoTexto(VS);
         std::string miFragmentShader = leeArchivoTexto(FS);
 
-        if (miVertexShader == "") {
-            error = "el archivo no se puede abrir del vertex shader no se puede abrir";
+        if (miVertexShader.empty()) {
+            error = "No se puede abrir el archivo del vertex shader: " + VS;
             return false;
         }
-        if (miFragmentShader == "") {
-            error = "el archivo no se puede abrir del fragment shader no se puede abrir";
+        if (miFragmentShader.empty()) {
+            error = "No se puede abrir el archivo del fragment shader: " + FS;
             return false;
         }
+
+        liberarRecursos();
 
         // Vertex Shader
         idVS = glCreateShader(GL_VERTEX_SHADER);
@@ -55,7 +70,7 @@ namespace PAG {
         glShaderSource(idVS, 1, &fuenteVS, nullptr);
         glCompileShader(idVS);
 
-        GLint compileResultVS;
+        GLint compileResultVS = 0;
         glGetShaderiv(idVS, GL_COMPILE_STATUS, &compileResultVS);
         if (compileResultVS == GL_FALSE) {
             GLint logLen = 0;
@@ -67,8 +82,7 @@ namespace PAG {
                 error = "Cannot compile GL_VERTEX_SHADER:\n" + std::string(cLogString);
                 delete[] cLogString;
             }
-            glDeleteShader(idVS);
-            idVS = 0;
+            liberarRecursos();
             return false;
         }
 
@@ -76,6 +90,7 @@ namespace PAG {
         idFS = glCreateShader(GL_FRAGMENT_SHADER);
         if (idFS == 0) {
             error = "Cannot create shader object (Fragment Shader).";
+            liberarRecursos();
             return false;
         }
 
@@ -83,7 +98,7 @@ namespace PAG {
         glShaderSource(idFS, 1, &fuenteFS, nullptr);
         glCompileShader(idFS);
 
-        GLint compileResultFS;
+        GLint compileResultFS = 0;
         glGetShaderiv(idFS, GL_COMPILE_STATUS, &compileResultFS);
         if (compileResultFS == GL_FALSE) {
             GLint logLen = 0;
@@ -95,8 +110,7 @@ namespace PAG {
                 error = "Cannot compile GL_FRAGMENT_SHADER:\n" + std::string(cLogString);
                 delete[] cLogString;
             }
-            glDeleteShader(idFS);
-            idFS = 0;
+            liberarRecursos();
             return false;
         }
 
@@ -104,6 +118,7 @@ namespace PAG {
         idSP = glCreateProgram();
         if (idSP == 0) {
             error = "Cannot create shader program.";
+            liberarRecursos();
             return false;
         }
 
@@ -123,8 +138,7 @@ namespace PAG {
                 error = "Cannot link shader program:\n" + std::string(cLogString);
                 delete[] cLogString;
             }
-            glDeleteProgram(idSP);
-            idSP = 0;
+            liberarRecursos();
             return false;
         }
 

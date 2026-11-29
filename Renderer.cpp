@@ -1,11 +1,9 @@
+
 #include <glad/glad.h>
 #include "Renderer.h"
-#include <GL/gl.h>
-#include <fstream>
 #include "Camara.h"
 #include "ShaderProgram.h"
 
-using namespace std;
 namespace PAG {
     Renderer* Renderer::instancia = nullptr;
 
@@ -33,6 +31,11 @@ namespace PAG {
             instancia = new Renderer();
         }
         return *instancia;
+    }
+
+    void Renderer::destruirInstancia() {
+        delete instancia;
+        instancia = nullptr;
     }
 
     void Renderer::refrescar() {

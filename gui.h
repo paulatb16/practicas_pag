@@ -38,6 +38,7 @@ namespace PAG {
         void addMensaje(const std::string& texto);
         TipoMovimientoCamara getMovimientoActual() const { return movimientoActual; }
         bool isCamaraActiva() const { return camaraActiva; }
+        static void destruirInstancia();
     };
 
 }

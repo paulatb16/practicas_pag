@@ -315,7 +315,7 @@ int main() {
 
     std::string error;
 
-    PAG::Renderer::getInstancia().enable();
+    PAG::Renderer::getInstancia().inicializaOpenGL();
     PAG::gui::getInstancia().inicializar(window);
 
 
@@ -344,10 +344,15 @@ int main() {
 
     PAG::gui::getInstancia().addMensaje("TERMINANDO APP");
     PAG::gui::getInstancia().finalizar();
-    glfwDestroyWindow ( window );
+
+    PAG::Renderer::destruirInstancia();
+    PAG::ShaderProgram::destruirInstancia();
+    PAG::gui::destruirInstancia();
+
+    glfwDestroyWindow(window);
     window = nullptr;
 
-    glfwTerminate(); // - Liberamos los recursos que ocupaba GLFW.
+    glfwTerminate();// - Liberamos los recursos que ocupaba GLFW.
 
 
     return 0;

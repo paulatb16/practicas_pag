@@ -1,3 +1,4 @@
+
 #ifndef P1_SHADERPROGRAM_H
 #define P1_SHADERPROGRAM_H
 
@@ -10,21 +11,24 @@ namespace PAG {
     private:
         ShaderProgram();
         ~ShaderProgram();
-        static ShaderProgram *instancia;
+        static ShaderProgram* instancia;
 
         GLuint idVS = 0;
         GLuint idFS = 0;
         GLuint idSP = 0;
 
+        void liberarRecursos();
+
     public:
         static ShaderProgram& getInstancia();
+        static void destruirInstancia();
 
         GLuint get_id_vs() const { return idVS; }
         GLuint get_id_fs() const { return idFS; }
         GLuint get_id_sp() const { return idSP; }
 
         std::string leeArchivoTexto(const std::string& archivo);
-        bool creaShaderProgram(std::string prefijo, std::string &error);
+        bool creaShaderProgram(std::string prefijo, std::string& error);
 
         void usar() const {
             if (idSP != 0) glUseProgram(idSP);
@@ -73,4 +77,4 @@ namespace PAG {
         }
     };
 }
-#endif //P1_SHADERPROGRAM_H
+#endif // P1_SHADERPROGRAM_H
