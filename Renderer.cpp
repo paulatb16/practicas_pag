@@ -60,12 +60,7 @@ namespace PAG {
                 for (const Luz& luz : _luces) {
                     if (!luz.isActiva()) continue;
 
-                    if (primeraLuz) {
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                        primeraLuz = false;
-                    } else {
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-                    }
+                    
 
                     luz.aplicarLuz(shader, matrizVista);
 

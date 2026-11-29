@@ -261,7 +261,7 @@ namespace PAG {
         }
         ImGui::End();
 
-        
+
         float xDer = ImGui::GetIO().DisplaySize.x - anchoColumna - margen;
         float yDer = margen;
 

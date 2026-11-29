@@ -21,7 +21,7 @@ En esta práctica se han realizado 3 cambios
 Este patron nos dice que solo debe de haber una instacia de esa clase. Para ello, la creamos junto con una funcion getInstancia para recuperarla desde cualquier clase donde queramos usar alguna funcion de la clase Renderer. En esta clase haremos las distintas funciones que llamen a OpenGL y serán estas las que se llamen desde el main.
 
 
-![alt text](diagramas/image.png)
+![alt text](diagramas/diagrama-p1.png)
 
 
 - Ahora descargamos ImGui y hacemos también una clase específica con su propia instancia. Crearemos dos ventanas flotantes, una para cambiar el color del fondo y otra para sacar el texto. Haremos lo mismo que con OpenGl, cualquier funcion de Imgui solo se llamará desde su clase con su instancia única.
@@ -158,3 +158,38 @@ En la clase render solo he actualizado su metodo refrescar, para que si esta en 
 
 #### Clase gui
 Como ventanas para la clase gui, he decidido hacer 2 ventanas nuevas y modificar una existente. La primera ventana es para marcar si se quieren ver los objeto en modo alambre o no. La siguiente ventana es para ir añadiendo materiales, y poder modificarlos al gusto (en este caso solo el color difuso). La ventana que he modificado ha sido donde anteriormente tenia las transformaciones, a la cual le he añadido un apartado para que puedas añadir un material al objeto.
+
+
+
+
+## PRACTICA 8
+En esta practica vamos a añadir los tipos de luces a nuestro codigo. Solo he implementado una clase nueva y las demás han sido modificadas. Además, en general he hecho una modificacion en todas las clases, ya que algunas de ellas no tenian los destructores correspondientes, para así tener una mejor gestión de la memoria.
+Antes de explicar las decisiones tomadas, voy a explicar como se usa la aplicacion
+
+
+1. Se escribe en la pestaña del shader program el shader program que vamos a usar, en este caso pag03
+2. Se carga el modelo en la pestaña de modelos, debe ser obj o sino no aparecerá para seleccionarlo. 
+3. Se realizan las tranformaciones del modelo, seleccionando el numero de modelo y aplicandolas en la pestaña de transformaciones
+4. Se elige si el objeto quiere ser mostrado en modo alambre o no. Si se selecciona el modo alambre, no hará falta hacer más transformaciones, en caso de modo liso, hay que realizar los siguientes pasos
+5. Para que se vea bien el objeto, habrá que añadir un material a este. Esto lo haremos creando un nuevo material en la ventana de materiales, modificandolo al gusto, y agregando ese material al objeto en la ventana de transformaciones.
+6. En el caso de las luces, se añadirán en la pestaña de luces. Para cada tipo de luz que querramos añadir, seleccionaremos añadir luz, daremos click a la luz que acabamos de crear, y le pondremos el tipo (ambiente, puntual, tipo foco o direccional), y podremos modificar el color, la posicion/direccion en el caso de la direccional y la puntual, y lo grande que es la luz tipo foco, además de lo "difuminada" que esté. Cada luz se puede activar y desactivar
+
+
+#### Clase Luz
+La clase luz es la nueva clase que se ha creado. La he hecho con un enum que indica que luz está escogida, y tiene los atributos de la luz tales como direccion, posicion, las intensidades de la luz...
+Como metodos he añadido los getters y setters correspondientes, un switch para cambiar entre tipos de luz, y el metodo aplicar luz para usarlo en el renderer posteriormente
+
+#### Clase Renderer
+En la clase Renderer lo primero que hcaemos es añadir un vector de luces. A continuacion, he puesto que desde el principio haya dos luces por defecto (una ambiental y otra puntual, aunque se pueden borrar y desactivar ambas). Como pedía la practica, he hecho una pasada de rendering por cada luz que haya activa, mediante un bool y un bucle for que va pasando por las luces que estan puestas. Hay un detalle en este for ya que si la luz es la primera, hará ``glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);`` mientras que si no, hará ``glBlendFunc(GL_SRC_ALPHA, GL_ONE);``. Esto se hará para que las luces que vengan después de la primera, se mezclen con ella.
+Por último selecciona la subrutina de la luz y dibuja los modelos iluminados por la luz.
+También he añadido las funcion para borrar una luz.
+
+#### Vertex y Fragment shaders
+En el vertex shader he hecho que todos los calculos en coordenadas de mundo pasen a ser calculos en el espacio de vision, multiplicando la matriz de vision por la de modelado.
+En el fragment shader simplemente creamos las subrutinas para cada una de las luces.
+
+### Clase gui
+En la clase gui se ha creado una ventana para poder añadir las luces y modificarlas en la escena. Además he remodelado todas las ventanas para que aparezcan a la izquierda y derecha de la pantalla cerradas, y que si una se abre no se pise con la siguiente, para no tener ventanas superpuestas.
+
+Ahora adjunto un diagrama UML de como esta mi proyecto actualmente.
+![alt text](diagramas/diagrama-p8.png)
