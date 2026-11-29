@@ -44,13 +44,19 @@ namespace PAG {
             }
         }
 
+        void setUniform(const std::string& nombre, const glm::vec3& vector) const {
+            GLint loc = glGetUniformLocation(idSP, nombre.c_str());
+            if (loc != -1) {
+                glUniform3fv(loc, 1, &vector[0]);
+            }
+        }
+
         void setUniform(const std::string& nombre, float valor) const {
             GLint loc = glGetUniformLocation(idSP, nombre.c_str());
             if (loc != -1) {
                 glUniform1f(loc, valor);
             }
         }
-
 
         void setUniform(const std::string& nombre, int valor) const {
             GLint loc = glGetUniformLocation(idSP, nombre.c_str());

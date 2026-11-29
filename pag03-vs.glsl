@@ -7,7 +7,6 @@ layout (location = 2) in vec2 texCoord;
 uniform mat4 u_matrizModel;
 uniform mat4 u_matrizView;
 uniform mat4 u_matrizProjection;
-uniform mat4 u_matrizNormal;
 
 out salidaVS {
     vec3 posicionV;
@@ -16,8 +15,9 @@ out salidaVS {
 } salida;
 
 void main() {
-    salida.normalV = mat3(u_matrizNormal) * normal;
-    salida.posicionV = vec3(u_matrizModel * vec4(posicion, 1.0));
+    mat4 matrizMV = u_matrizView * u_matrizModel;
+    salida.posicionV = vec3(matrizMV * vec4(posicion, 1.0));
+    salida.normalV = normalize(mat3(transpose(inverse(matrizMV))) * normal);
     salida.texCoordV = texCoord;
-    gl_Position = u_matrizProjection * u_matrizView * u_matrizModel * vec4(posicion, 1.0);
+    gl_Position = u_matrizProjection * matrizMV * vec4(posicion, 1.0);
 }

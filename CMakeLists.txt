@@ -23,7 +23,9 @@ add_executable( ${PROJECT_NAME} ${MY_FILES}
         model.cpp
         model.h
         Material.cpp
-        Material.h)
+        Material.h
+        Luz.cpp
+        Luz.h)
 target_include_directories( ${PROJECT_NAME} PUBLIC GLAD/include  imgui/include)
 
 find_package(glfw3 CONFIG REQUIRED)
