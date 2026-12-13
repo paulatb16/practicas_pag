@@ -25,8 +25,12 @@ add_executable( ${PROJECT_NAME} ${MY_FILES}
         Material.cpp
         Material.h
         Luz.cpp
-        Luz.h)
-target_include_directories( ${PROJECT_NAME} PUBLIC GLAD/include  imgui/include)
+        Luz.h
+        lodepng/src/loadpng.cpp
+        lodepng/include/lodepng.h
+        texturas.cpp
+        texturas.h)
+target_include_directories( ${PROJECT_NAME} PUBLIC GLAD/include  imgui/include lodepng/include)
 
 find_package(glfw3 CONFIG REQUIRED)
 target_link_libraries(${PROJECT_NAME} PRIVATE glfw)

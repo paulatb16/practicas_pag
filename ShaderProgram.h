@@ -5,6 +5,7 @@
 #include <string>
 #include <glad/glad.h>
 #include <glm/glm.hpp>
+#include <stdexcept>
 
 namespace PAG {
     class ShaderProgram {
@@ -74,6 +75,30 @@ namespace PAG {
             if (indice != GL_INVALID_INDEX) {
                 glUniformSubroutinesuiv(tipoShader, 1, &indice);
             }
+        }
+
+        void setSubrutinas(GLenum tipoShader, const std::vector<std::pair<std::string, std::string>>& subrutinas) const {
+            GLint tam = 0;
+            glGetProgramStageiv(idSP, tipoShader, GL_ACTIVE_SUBROUTINE_UNIFORMS, &tam);
+            if (tam <= 0) return;
+
+            std::vector<GLuint> indices(tam, 0);
+
+            for (const auto& [nombreUniform, nombreImpl] : subrutinas) {
+                GLint posUniform = glGetSubroutineUniformLocation(idSP, tipoShader, nombreUniform.c_str());
+                if (posUniform == -1) {
+                    throw std::runtime_error("No se ha podido localizar el uniform: " + nombreUniform);
+                }
+
+                GLuint indice = glGetSubroutineIndex(idSP, tipoShader, nombreImpl.c_str());
+                if (indice == GL_INVALID_INDEX) {
+                    throw std::runtime_error("No se ha podido localizar la implementacion de: " + nombreImpl);
+                }
+
+                indices[posUniform] = indice;
+            }
+
+            glUniformSubroutinesuiv(tipoShader, static_cast<GLsizei>(indices.size()), indices.data());
         }
     };
 }

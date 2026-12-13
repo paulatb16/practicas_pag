@@ -417,7 +417,7 @@ namespace PAG {
                         float gamma = luzActiva.getGamma();
                         float s = luzActiva.getS();
                         if (ImGui::SliderFloat("Gamma", &gamma, 0.0f, 90.0f)) luzActiva.setGamma(gamma);
-                        if (ImGui::SliderFloat("Suavizado (s)", &s, 1.0f, 128.0f)) luzActiva.setS(s);
+                        if (ImGui::SliderFloat("Suavizado", &s, 1.0f, 128.0f)) luzActiva.setS(s);
                     }
                 }
             }
