@@ -11,26 +11,22 @@ namespace PAG {
 
         switch (tipo) {
             case TipoLuz::AMBIENTE:
-                sp.setSubrutina(GL_FRAGMENT_SHADER, "luzAmbiente");
                 sp.setUniform("uLuz.Ia", Ia);
                 break;
 
             case TipoLuz::PUNTUAL:
-                sp.setSubrutina(GL_FRAGMENT_SHADER, "luzPuntual");
                 sp.setUniform("uLuz.posicion", posVista);
                 sp.setUniform("uLuz.Id", Id);
                 sp.setUniform("uLuz.Is", Is);
                 break;
 
             case TipoLuz::DIRECCIONAL:
-                sp.setSubrutina(GL_FRAGMENT_SHADER, "luzDireccional");
                 sp.setUniform("uLuz.direccion", dirVista);
                 sp.setUniform("uLuz.Id", Id);
                 sp.setUniform("uLuz.Is", Is);
                 break;
 
             case TipoLuz::FOCO:
-                sp.setSubrutina(GL_FRAGMENT_SHADER, "luzFoco");
                 sp.setUniform("uLuz.posicion", posVista);
                 sp.setUniform("uLuz.direccion", dirVista);
                 sp.setUniform("uLuz.Id", Id);
@@ -39,6 +35,17 @@ namespace PAG {
                 sp.setUniform("uLuz.s", s);
                 break;
         }
+    }
+    //en vez de que cada case ponga un uniform, lo hacemos con esta funcion para solo pasar la luz que es
+    //al renderer y no activar la subrutina desde aqui
+    std::string Luz::getNombreSubrutina() const {
+        switch (tipo) {
+            case TipoLuz::AMBIENTE:    return "luzAmbiente";
+            case TipoLuz::PUNTUAL:     return "luzPuntual";
+            case TipoLuz::DIRECCIONAL: return "luzDireccional";
+            case TipoLuz::FOCO:        return "luzFoco";
+        }
+        return "luzAmbiente";
     }
 
 }

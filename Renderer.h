@@ -7,8 +7,10 @@
 #include <vector>
 #include "model.h"
 #include "Luz.h"
+#include "texturas.h"
 
 namespace PAG {
+    enum class ModoVisualizacion { ALAMBRE, SOLIDO, TEXTURA }; //ahora son 3 modos necesitamos el enum
     class Renderer {
     private:
         static Renderer* instancia;
@@ -18,7 +20,9 @@ namespace PAG {
         GLfloat _colorBorrado[4] = { 0.6f, 0.6f, 0.6f, 1.0f };
         std::vector<Model*> _modelos;
         std::vector<Luz> _luces;
-        bool _modoAlambre = false;
+        std::vector<Textura*> _texturas;
+        ModoVisualizacion _modoVisualizacion = ModoVisualizacion::SOLIDO;
+
 
     public:
         static Renderer& getInstancia();
@@ -42,8 +46,13 @@ namespace PAG {
         std::vector<Luz>& getLuces() { return _luces; }
         void removeLuz(size_t index);
 
-        bool isModoAlambre() const { return _modoAlambre; }
-        void setModoAlambre(bool modo) { _modoAlambre = modo; }
+        void addTextura(Textura* tex) { _texturas.push_back(tex); }
+        std::vector<Textura*>& getTexturas() { return _texturas; }
+        void removeTextura(size_t index);
+
+        ModoVisualizacion getModoVisualizacion() const { return _modoVisualizacion; }
+        void setModoVisualizacion(ModoVisualizacion modo) { _modoVisualizacion = modo; }
+
     };
 }
 

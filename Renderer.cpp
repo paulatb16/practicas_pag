@@ -24,6 +24,10 @@ namespace PAG {
             delete modelo;
         }
         _modelos.clear();
+        for (Textura* tex : _texturas) {
+            delete tex;
+        }
+        _texturas.clear();
     }
 
     Renderer& Renderer::getInstancia() {
@@ -39,44 +43,66 @@ namespace PAG {
     }
 
     void Renderer::refrescar() {
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        glm::mat4 matrizVista = Camara::getInstancia().getViewMatrix();
-        glm::mat4 matrizProyeccion = Camara::getInstancia().getProjectionMatrix();
-        ShaderProgram& shader = ShaderProgram::getInstancia();
+    glm::mat4 matrizVista = Camara::getInstancia().getViewMatrix();
+    glm::mat4 matrizProyeccion = Camara::getInstancia().getProjectionMatrix();
+    ShaderProgram& shader = ShaderProgram::getInstancia();
 
-        if (shader.get_id_sp() != 0) {
-            shader.usar();
-            if (_modoAlambre) {
-                glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                shader.setSubrutina(GL_FRAGMENT_SHADER, "colorAlambre");
-                for (Model* modelo : _modelos) {
-                    modelo->render(shader, matrizVista, matrizProyeccion);
+    if (shader.get_id_sp() != 0) {
+        shader.usar();
+
+        if (_modoVisualizacion == ModoVisualizacion::ALAMBRE) { //ahora no lo hago con un bool sino con los 3 modos del enum
+            glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            shader.setSubrutinas(GL_FRAGMENT_SHADER, {
+                {"uElegirColor", "colorMaterial"},
+                {"uMetodoColorElegido", "colorAlambre"}
+            });
+            for (Model* modelo : _modelos) {
+                modelo->render(shader, matrizVista, matrizProyeccion);
+            }
+        } else {
+            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+            bool primeraLuz = true;
+
+            for (const Luz& luz : _luces) {
+                if (!luz.isActiva()) continue;
+
+                if (primeraLuz) {
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    primeraLuz = false;
+                } else {
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
                 }
-            } else {
-                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-                bool primeraLuz = true;
-                for (const Luz& luz : _luces) {
-                    if (!luz.isActiva()) continue;
 
-                    if (primeraLuz) {
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-                        primeraLuz = false;
+                luz.aplicarLuz(shader, matrizVista);
+                std::string subLuz = luz.getNombreSubrutina();
+
+                for (Model* modelo : _modelos) {
+                    bool usarTextura = (_modoVisualizacion == ModoVisualizacion::TEXTURA)
+                                       && modelo->getMaterial().tieneTextura();
+
+                    if (usarTextura) {
+                        modelo->getMaterial().getTextura()->activar(GL_TEXTURE0);
+                        shader.setUniform("uMuestreador", 0);
+                        shader.setSubrutinas(GL_FRAGMENT_SHADER, {
+                            {"uElegirColor", "colorTextura"},
+                            {"uMetodoColorElegido", subLuz}
+                        });
                     } else {
-                        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                        shader.setSubrutinas(GL_FRAGMENT_SHADER, {
+                            {"uElegirColor", "colorMaterial"},
+                            {"uMetodoColorElegido", subLuz}
+                        });
                     }
 
-                    luz.aplicarLuz(shader, matrizVista);
-
-                    for (Model* modelo : _modelos) {
-                        modelo->render(shader, matrizVista, matrizProyeccion);
-                    }
+                    modelo->render(shader, matrizVista, matrizProyeccion);
                 }
             }
         }
     }
-
+}
     void Renderer::viewport(int x, int y, int width, int height) {
         glViewport(x, y, width, height);
         if (height > 0) {
@@ -123,6 +149,13 @@ namespace PAG {
     void Renderer::removeLuz(size_t index) {
         if (index < _luces.size()) {
             _luces.erase(_luces.begin() + index);
+        }
+    }
+
+    void Renderer::removeTextura(size_t index) {
+        if (index < _texturas.size()) {
+            delete _texturas[index];
+            _texturas.erase(_texturas.begin() + index);
         }
     }
 }

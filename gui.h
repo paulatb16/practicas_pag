@@ -22,6 +22,7 @@ namespace PAG {
         std::vector<PAG::Material> _listaMateriales; //lista de materiales que hay creados
         int _matSeleccionadoEditor = 0;
         int _matSeleccionadoAsignar = 0;
+        ImGui::FileBrowser textureDialog;
 
     public:
         virtual ~gui();

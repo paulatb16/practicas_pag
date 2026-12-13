@@ -66,6 +66,7 @@ namespace PAG {
 
         float getS() const { return s; }
         void setS(float s_) { s = s_; }
+        std::string getNombreSubrutina() const;
     };
 
 }

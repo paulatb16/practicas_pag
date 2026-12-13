@@ -6,6 +6,7 @@
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 #include <random>
+#include "texturas.h"
 
 namespace PAG {
     gui* gui::instancia = nullptr;
@@ -35,6 +36,8 @@ namespace PAG {
         ImGui_ImplOpenGL3_Init("#version 430");
         fileDialog.SetTitle("Seleccionar modelo 3D");
         fileDialog.SetTypeFilters({ ".obj", ".OBJ" });
+        textureDialog.SetTitle("Seleccionar textura PNG");
+        textureDialog.SetTypeFilters({ ".png", ".PNG" });
     }
 
     void gui::render() {
@@ -255,11 +258,36 @@ namespace PAG {
                 if (ImGui::ColorEdit4("Difuso", &difuso[0])) matEditando.setDifuso(difuso);
                 if (ImGui::ColorEdit4("Especular", &especular[0])) matEditando.setEspecular(especular);
                 if (ImGui::SliderFloat("Brillo", &brillo, 1.0f, 128.0f)) matEditando.setbrillo(brillo);
+                ImGui::Separator();
+                auto& texturas = PAG::Renderer::getInstancia().getTexturas();
+
+                std::vector<std::string> nombresTex = { "Ninguna" };
+                int texActual = 0;
+
+                for (size_t i = 0; i < texturas.size(); ++i) {
+                    nombresTex.push_back("Textura " + std::to_string(i));
+                    if (matEditando.getTextura() == texturas[i]) {
+                        texActual = static_cast<int>(i + 1);
+                    }
+                }
+
+                std::vector<const char*> itemsTex;
+                for (const auto& n : nombresTex) itemsTex.push_back(n.c_str());
+
+                if (ImGui::Combo("Textura", &texActual, itemsTex.data(), static_cast<int>(itemsTex.size()))) {
+                    if (texActual == 0) {
+                        matEditando.setTextura(nullptr);
+                    } else {
+                        matEditando.setTextura(texturas[texActual - 1]);
+                    }
+                }
             } else {
                 ImGui::Text("Aun no hay materiales creados.");
             }
         }
+        yIzq += ImGui::GetWindowSize().y + espacioVertical;
         ImGui::End();
+
 
 
         float xDer = ImGui::GetIO().DisplaySize.x - anchoColumna - margen;
@@ -333,11 +361,14 @@ namespace PAG {
         ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
         ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
         if (ImGui::Begin("Visualizacion", nullptr, flagsAuto)) {
-            bool modoAlambre = PAG::Renderer::getInstancia().isModoAlambre();
-            if (ImGui::Checkbox("Modo Alambre", &modoAlambre)) {
-                PAG::Renderer::getInstancia().setModoAlambre(modoAlambre);
+                const char* modos[] = { "Alambre", "Solido", "Textura" };
+                int modoActual = static_cast<int>(PAG::Renderer::getInstancia().getModoVisualizacion());
+
+                if (ImGui::Combo("Modo", &modoActual, modos, IM_ARRAYSIZE(modos))) {
+                    PAG::Renderer::getInstancia().setModoVisualizacion(static_cast<PAG::ModoVisualizacion>(modoActual));
+                }
             }
-        }
+
         yDer += ImGui::GetWindowSize().y + espacioVertical;
         ImGui::End();
 
@@ -423,6 +454,62 @@ namespace PAG {
             }
         }
         ImGui::End();
+
+
+        ImGui::SetNextWindowPos(ImVec2(margen, yIzq), ImGuiCond_Always);
+ImGui::SetNextWindowSizeConstraints(ImVec2(anchoColumna, 0.0f), ImVec2(anchoColumna, 600.0f));
+ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+if (ImGui::Begin("Texturas", nullptr, flagsAuto)) {
+    if (ImGui::Button("Cargar textura PNG")) {
+        textureDialog.Open();
+    }
+
+    textureDialog.Display();
+
+    if (textureDialog.HasSelected()) {
+        std::string ruta = textureDialog.GetSelected().string();
+        try {
+            PAG::Textura* nuevaTex = new PAG::Textura(ruta);
+            PAG::Renderer::getInstancia().addTextura(nuevaTex);
+            addMensaje("Textura cargada desde " + ruta);
+        } catch (const std::exception& e) {
+            addMensaje("ERROR al cargar textura: " + std::string(e.what()));
+        }
+        textureDialog.ClearSelected();
+    }
+
+    ImGui::Separator();
+    auto& texturas = PAG::Renderer::getInstancia().getTexturas();
+
+    if (texturas.empty()) {
+        ImGui::Text("No hay texturas cargadas.");
+    } else {
+        for (size_t i = 0; i < texturas.size(); ++i) {
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::BulletText("Textura %zu", i);
+            ImGui::SameLine();
+            if (ImGui::Button("Eliminar")) {
+                PAG::Textura* texAEliminar = texturas[i];
+
+                for (auto& mat : _listaMateriales) {
+                    if (mat.getTextura() == texAEliminar) mat.setTextura(nullptr);
+                }
+                for (auto* mod : PAG::Renderer::getInstancia().getModelos()) {
+                    if (mod->getMaterial().getTextura() == texAEliminar) {
+                        PAG::Material matCopia = mod->getMaterial();
+                        matCopia.setTextura(nullptr);
+                        mod->setMaterial(matCopia);
+                    }
+                }
+                PAG::Renderer::getInstancia().removeTextura(i);
+                ImGui::PopID();
+                break;
+            }
+            ImGui::PopID();
+        }
+    }
+}
+ImGui::End();
 
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

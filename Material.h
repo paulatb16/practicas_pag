@@ -5,6 +5,7 @@
 #ifndef P1_MATERIAL_H
 #define P1_MATERIAL_H
 #include <glm/glm.hpp>
+#include "texturas.h"
 
 namespace PAG {
     class Material {
@@ -13,6 +14,7 @@ namespace PAG {
         glm::vec4 difuso;
         glm::vec4 especular;
         float brillo;
+        Textura* _textura = nullptr; //puntero a textura para que no haya fallos raros
 
     public:
 
@@ -32,6 +34,10 @@ namespace PAG {
         void setDifuso(const glm::vec4& dif) { difuso = dif; }
         void setEspecular(const glm::vec4& esp) { especular = esp; }
         void setbrillo(float bri) { brillo= bri; }
+
+        void setTextura(Textura* tex) { _textura = tex; }
+        Textura* getTextura() const { return _textura; }
+        bool tieneTextura() const { return _textura != nullptr; }
     };
 }
 
