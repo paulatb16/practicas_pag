@@ -70,12 +70,7 @@ namespace PAG {
             }
         }
 
-        void setSubrutina(GLenum tipoShader, const std::string& nombreImplementacion) const {
-            GLuint indice = glGetSubroutineIndex(idSP, tipoShader, nombreImplementacion.c_str());
-            if (indice != GL_INVALID_INDEX) {
-                glUniformSubroutinesuiv(tipoShader, 1, &indice);
-            }
-        }
+       
 
         void setSubrutinas(GLenum tipoShader, const std::vector<std::pair<std::string, std::string>>& subrutinas) const {
             GLint tam = 0;

@@ -193,3 +193,42 @@ En la clase gui se ha creado una ventana para poder añadir las luces y modifica
 
 Ahora adjunto un diagrama UML de como esta mi proyecto actualmente.
 ![alt text](diagramas/diagrama-p8.png)
+
+
+## PRACTICA 9
+Para esta práctica he implementado las distintas funcionalidades para que los modelos tengan texturas.
+Antes de nada voy a explicar el uso de la aplicación.
+
+1. Se escribe en la pestaña del shader program el shader program que vamos a usar, en este caso pag03
+2. Se carga el modelo en la pestaña de modelos, debe ser obj o sino no aparecerá para seleccionarlo. 
+3. Se realizan las tranformaciones del modelo, seleccionando el numero de modelo y aplicandolas en la pestaña de transformaciones
+4. Se elige si el objeto quiere ser mostrado en modo alambre, sólido o textura. Para el modo alambre, todos los pasos habrían terminado aquí.
+5. Para que se vea bien el objeto en modo sólido , habrá que añadir un material a este. Esto lo haremos creando un nuevo material en la ventana de materiales, modificandolo al gusto, y agregando ese material al objeto en la ventana de transformaciones. Si es el modo textura, primero habrá que añadir una textura en la pestaña de texturas, y añadir la textura al material cuando estemos modificandolo. Para cada modificación que hagamos en el material habrá que volver a añadirlo al objeto para quee este se actualice
+6. En el caso de las luces, se añadirán en la pestaña de luces. Para cada tipo de luz que querramos añadir, seleccionaremos añadir luz, daremos click a la luz que acabamos de crear, y le pondremos el tipo (ambiente, puntual, tipo foco o direccional), y podremos modificar el color, la posicion/direccion en el caso de la direccional y la puntual, y lo grande que es la luz tipo foco, además de lo "difuminada" que esté. Cada luz se puede activar y desactivar, o borrarla.
+
+Puntualizar que se ha añadido lodepng al proyecto para el manejo de las texturas png.
+
+
+#### CLase texturas
+He añadido una clase textura, la cual contiene los constructores y el destructor pertinente, una funcion para darle la vuelta a la textura (ya que en opengl el 0,0 no esta en el mismo lugar que el 0,0 de la textura) y la funcion para activarla, con su glActiveTexture() y su glBindTexture()
+
+#### fragment y vertex shader
+En este caso solo he modificado el fragment shader añadiendo una nueva subrutina, la cual nos hace que decidamos entre si queremos un color sólido o queremos añadir la textura. Esto lo manejo en el shaderprogram más tarde con una nueva función a partir de índices
+
+#### Clase ShaderProgram
+Para esta clase, he añadido una nueva función setsubroutine que me maneja las dos subrutinas que he creado. Lo hago a partir de un vector, que, dandole un indice a cada una de las funciones de las subrutinas, y un indice a cada subrutina (en este caso al haber 2 serán 0 y 1), crea un vector diciendo que función se usará para cada subrutina dependiendo del nombre que se le pase. Por ejemplo, si la subrutina ``FCalcularColor`` tiene el indice 0 y ``UElegirColor`` tiene el indice 1, y usamos la luzpuntual (pongamos que esta tieen indice 3) y colorsolido (pongamos que este tiene indice 1) nos devolvería un vector [5,1], el 5 en la posicion 0 porque es de esa subrutina y el 1 en la posicion 1 porque pertenece a esa subrutina.
+
+#### Clase Luz
+En la clase luz he cambiado el switch para elegir el tipo de luz, ya que antes ese switch llamaba a la subrutina directamente, pero al tener ahora dos, lo que hacemos es coger el nombre de la subrutina de la luz, para pasarla al renderer, y que este mediante el shader program saque el indice y sepa que subrutina tiene que utilizar, mediante la funcion que he explicado antes.
+
+
+#### CLase Renderer
+En el renderer he añadido un vector de texturas igual que como he estado haciendo con las luces y modelos, además de la funcion para borrarlas en caso de que queramos eliminarlas de nuestra apliación. Además, he quitado el bool del modo alambre y he añadido un enum que me diga si es alambre, solido o textura. En la funcion refrescar se maneja cada uno de los casos, cogiendo las subrutinas que correspondan segun el caso y la luz que llegue desde la clase Luz.
+
+#### Clase gui
+En gui, hemos quitado la pestaña de activar el modo alambre para que te deje elegir entre los 3 modos que hay. Además hemos añadido al material la opción de enlazarle una textura, y una pestaña para cargar una textura png para poder añadirla a cualquier material.
+
+
+
+Adjunto un diagrama UML de como ha quedado finalmente el proyecto:
+![alt text](diagramas/diagrama-p9.png)
