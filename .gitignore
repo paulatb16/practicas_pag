@@ -80,4 +80,6 @@ GLAD
 imgui
 imgui.ini 
 
-
+# carpeta lodepng
+lodepng
+ 
